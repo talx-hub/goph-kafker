@@ -1,0 +1,16 @@
+edition = "2023";
+
+package gophkafker.v1.order;
+option go_package = "github.com/talx-hub/goph-kafker/internal/gen/v1/order;orderv1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/v1/common.proto";
+
+message Order {
+  string order_id = 1;
+  repeated common.Item products = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp updated_at = 4;
+  common.Pickpoint destination = 5;
+  common.OrderStatus status = 6;
+}

@@ -1,0 +1,28 @@
+edition = "2023";
+
+package gophkafker.v1.order.events;
+option go_package = "github.com/talx-hub/goph-kafker/internal/gen/v1/event;ordereventsv1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/v1/common.proto";
+
+message OrderCreated {
+  string order_id = 1;
+  repeated common.Item items = 2;
+  common.Pickpoint destination = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message OrderStatusChanged {
+  string order_id = 1;
+  common.OrderStatus old_status = 2;
+  common.OrderStatus new_status = 3;
+  google.protobuf.Timestamp changed_at = 4;
+}
+
+message OrderEvent {
+  oneof payload {
+    OrderCreated created = 1;
+    OrderStatusChanged status_changed = 2;
+  }
+}

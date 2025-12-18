@@ -1,0 +1,24 @@
+edition = "2023";
+
+package gophkafker.v1.common;
+option go_package = "github.com/talx-hub/goph-kafker/internal/gen/v1/common;ordercommonv1";
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_NEW = 1;
+  ORDER_STATUS_PROCESSING = 2;
+  ORDER_STATUS_IN_TRANSIT = 3;
+  ORDER_STATUS_DELIVERED = 4;
+}
+
+message Item{
+  int32 id = 1;
+  string name = 2;
+  int32 price = 3;
+}
+
+message Pickpoint {
+  int32 id = 1;
+  string name = 2;
+  string address = 3;
+}

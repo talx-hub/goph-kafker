@@ -2,8 +2,10 @@ package domain
 
 import "time"
 
+type OrderStatus int
+
 const (
-	StatusNew = iota
+	StatusNew OrderStatus = iota
 	StatusProcessing
 	StatusInTransit
 	StatusDelivered
@@ -22,11 +24,10 @@ type Pickpoint struct {
 }
 
 type Order struct {
-	Destination *Pickpoint `json:"destination"`
-	Items       []*Item    `json:"items"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	DeletedAt   time.Time  `json:"deleted_at"`
-	OrderId     string     `json:"order_id"`
-	Status      int        `json:"status"`
+	Destination *Pickpoint  `json:"destination"`
+	Items       []*Item     `json:"items"`
+	CreatedAt   time.Time   `json:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at"`
+	OrderId     string      `json:"order_id"`
+	Status      OrderStatus `json:"status"`
 }
