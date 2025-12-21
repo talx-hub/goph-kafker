@@ -40,7 +40,10 @@ func NewProducer(cfg *config.Config, log *slog.Logger, topic string) (*EventPubl
 
 	p, err := confluent.NewProducer(
 		&confluent.ConfigMap{
-			"bootstrap.servers": cfg.Bootstrap,
+			"bootstrap.servers":  cfg.Bootstrap,
+			"acks":               "all",
+			"retries":            3,
+			"enable.idempotence": false,
 		},
 	)
 	if err != nil {

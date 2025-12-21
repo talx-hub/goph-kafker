@@ -38,6 +38,7 @@ func New(log *slog.Logger, cfg *config.Config) (app *App, err error) {
 			"enable.auto.commit": false,
 			"group.id":           batchConsumerName,
 			"session.timeout.ms": 6000,
+			"fetch.min.bytes":    3 * 1024, // 3 KB
 		},
 		cfg.SRURL,
 		minMessageCount,

@@ -20,7 +20,7 @@ services:
     command:
       - "sh"
       - "-c"
-      - "./app --topics my-topic --bootstrap kafka1:9092 --sr-url http://schema-registry:8081"
+      - "./app --topics order-events --bootstrap kafka1:9092 --sr-url http://schema-registry:8081"
     networks:
       - main_net
 

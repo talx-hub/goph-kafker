@@ -14,7 +14,8 @@ create-topic:
            --topic order-events \
            --bootstrap-server localhost:9092 \
            --partitions 3 \
-           --replication-factor 2
+           --replication-factor 2 \
+           --config min.insync.replicas=2
 
 .PHONY: run-app
 run-app:
