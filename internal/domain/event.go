@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"log/slog"
+	"time"
+)
 
 type OrderEvent interface {
 	EventName() string
@@ -27,6 +30,15 @@ func (e OrderCreated) OccurredAt() time.Time {
 	return e.CreatedAt
 }
 
+func (e OrderCreated) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.String("type", e.EventName()),
+		slog.String("id", e.ID),
+		slog.Any("items", e.Items),
+		slog.Time("created_at", e.CreatedAt),
+	)
+}
+
 type OrderStatusChanged struct {
 	ID        string
 	OldStatus OrderStatus
@@ -44,4 +56,14 @@ func (e OrderStatusChanged) OrderID() string {
 
 func (e OrderStatusChanged) OccurredAt() time.Time {
 	return e.ChangedAt
+}
+
+func (e OrderStatusChanged) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.String("type", e.EventName()),
+		slog.String("id", e.ID),
+		slog.String("old_status", e.OldStatus.String()),
+		slog.String("new_status", e.NewStatus.String()),
+		slog.Time("changed_at", e.ChangedAt),
+	)
 }

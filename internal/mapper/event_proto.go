@@ -12,7 +12,7 @@ import (
 
 func ToProtoOrderEvent(e domain.OrderEvent) (*ordereventsv1.OrderEvent, error) {
 	switch evt := e.(type) {
-	case domain.OrderCreated:
+	case *domain.OrderCreated:
 		return &ordereventsv1.OrderEvent{
 			Payload: &ordereventsv1.OrderEvent_Created{
 				Created: &ordereventsv1.OrderCreated{
@@ -24,7 +24,7 @@ func ToProtoOrderEvent(e domain.OrderEvent) (*ordereventsv1.OrderEvent, error) {
 			},
 		}, nil
 
-	case domain.OrderStatusChanged:
+	case *domain.OrderStatusChanged:
 		pOldStatus := ordercommonv1.OrderStatus(evt.OldStatus)
 		pNewStatus := ordercommonv1.OrderStatus(evt.NewStatus)
 

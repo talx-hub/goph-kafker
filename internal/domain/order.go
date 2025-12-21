@@ -1,6 +1,8 @@
 package domain
 
-import "time"
+import (
+	"time"
+)
 
 type OrderStatus int
 
@@ -30,4 +32,30 @@ type Order struct {
 	UpdatedAt   time.Time   `json:"updated_at"`
 	OrderId     string      `json:"order_id"`
 	Status      OrderStatus `json:"status"`
+}
+
+func (o *Order) Apply(e OrderEvent) {
+	switch evt := e.(type) {
+	case *OrderCreated:
+		o.OrderId = evt.OrderID()
+		o.Status = StatusNew
+		o.CreatedAt = evt.OccurredAt()
+		o.UpdatedAt = evt.OccurredAt()
+	case *OrderStatusChanged:
+		o.UpdatedAt = evt.OccurredAt()
+		o.Status = evt.NewStatus
+	}
+}
+
+func (st OrderStatus) String() string {
+	names := [...]string{
+		"NEW",
+		"PROCESSING",
+		"IN_TRANSIT",
+		"DELIVERED",
+	}
+	if st < 0 || int(st) >= len(names) {
+		return "UNKNOWN"
+	}
+	return names[st]
 }
