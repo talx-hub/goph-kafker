@@ -43,7 +43,7 @@ func NewProducer(cfg *config.Config, log *slog.Logger, topic string) (*EventPubl
 			"bootstrap.servers":  cfg.Bootstrap,
 			"acks":               "all",
 			"retries":            3,
-			"enable.idempotence": false,
+			"enable.idempotence": true,
 		},
 	)
 	if err != nil {
