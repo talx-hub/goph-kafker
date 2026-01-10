@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	confluent "github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/confluentinc/confluent-kafka-go/v2/schemaregistry"
@@ -67,21 +68,23 @@ func (c *BatchConsumer) Poll(
 		deserializer *protobuf.Deserializer,
 	) error,
 ) error {
-	batch := make([]*confluent.Message, 0, c.minBatchSize)
+	gracefulCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
+	var prepareToReturn = false
+	stop := context.AfterFunc(ctx, func() {
+		prepareToReturn = true
+		batchGrowTO := time.Second * 3
+		time.AfterFunc(batchGrowTO, cancel)
+	})
+	defer stop()
+
+	batch := make([]*confluent.Message, 0, c.minBatchSize)
 	for {
-		if err := ctx.Err(); err != nil {
-			if len(batch) == 0 {
-				//nolint:wrapcheck // reason: завершение контекста -- ожидаемая операция. Не надо оборачивать
-				return err
-			}
-			if err := handleBatch(batch, c.deserializer); err != nil {
-				return fmt.Errorf("failed to handle last batch: %w", err)
-			}
-			if _, err := c.consumerImpl.Commit(); err != nil {
-				return fmt.Errorf("failed to commit last batch: %w", err)
-			}
-			return err
+		select {
+		case <-gracefulCtx.Done():
+			return fmt.Errorf("failed to wait for batch grow: %w", ctx.Err())
+		default:
 		}
 
 		ev := c.consumerImpl.Poll(c.pollTimeout)
@@ -90,37 +93,50 @@ func (c *BatchConsumer) Poll(
 			continue
 		}
 
+		var msgInfo *confluent.Message
 		switch msg := ev.(type) {
 		case *confluent.Message:
 			batch = append(batch, msg)
 			if len(batch) < c.minBatchSize {
 				continue
 			}
-			if err := handleBatch(batch, c.deserializer); err != nil {
-				log.ErrorContext(ctx,
-					"failed to handle batch",
-					"err", err)
-				log.ErrorContext(ctx,
-					"discarding batch")
-				batch = batch[:0]
-				continue
-			}
-			if _, err := c.consumerImpl.Commit(); err != nil {
-				log.ErrorContext(ctx,
-					"failed to commit batch",
-					"err", err)
-				continue
-			}
-			batch = batch[:0]
+			msgInfo = msg
 		case confluent.Error:
 			log.InfoContext(ctx,
 				"consumer error",
 				"code", msg.Code(),
 				"err", msg.Error())
+			continue
 		default:
 			log.WarnContext(ctx,
 				"strange event",
 				"msg", msg)
+			continue
+		}
+
+		if err := handleBatch(batch, c.deserializer); err != nil {
+			log.ErrorContext(ctx,
+				"failed to handle batch",
+				slog.Int("batch size", len(batch)),
+				slog.String("topic", *msgInfo.TopicPartition.Topic),
+				slog.Int("partition", int(msgInfo.TopicPartition.Partition)),
+				slog.String("last offset", msgInfo.TopicPartition.Offset.String()),
+				"err", err)
+			log.ErrorContext(ctx,
+				"discarding batch")
+			batch = batch[:0]
+			continue
+		}
+		if _, err := c.consumerImpl.Commit(); err != nil {
+			log.ErrorContext(ctx,
+				"failed to commit batch",
+				"err", err)
+			continue
+		}
+		batch = batch[:0]
+
+		if prepareToReturn {
+			return ctx.Err()
 		}
 	}
 }
